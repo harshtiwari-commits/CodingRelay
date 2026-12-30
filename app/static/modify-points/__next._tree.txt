@@ -1,0 +1,5 @@
+:HL["/admin/_next/static/chunks/0tz6j2-05-bq3.css","style"]
+3:[["children",{"s":"__PAGE__","h":160}]]
+2:[["children",{"s":"modify-points","h":96,"c":"$Q3"}]]
+1:[["children",{"s":"(points)","h":96,"c":"$Q2"}]]
+0:{"b":"M8mE0NzwCWWiYrsCdNtAF","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
