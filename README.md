@@ -1,14 +1,13 @@
 # Coding Relay — Backend
 
-FastAPI backend implementing the **final PRD** (`../CodingRelay-Final-PRD.md`):
+FastAPI backend implementing the changes (see `.../docs/plan.md`):
 station sign-in, per-language drafts with conflict detection, a durable
-job queue judged by self-hosted **Piston** (or a fake runner in dev),
-per-team/batch rounds with changeover, automatic scoring and CSV exports.
+job queue judged by self-hosted **Piston**, per-team/batch rounds with changeover, automatic scoring and CSV exports.
 
-Production shape (PRD D5): this service + PostgreSQL run on **Render**,
+Production shape: Backend + PostgreSQL run on **Render**,
 the station/admin frontends run on **Vercel**, and Piston runs on a
-**Windows runner PC** (Docker Desktop + WSL 2) behind a Cloudflare Tunnel.
-Locally everything also runs on SQLite with a fake runner.
+**runner PC** (Docker Desktop + WSL 2) behind a Cloudflare Tunnel.
+Locally everything also runs on SQLite with a fake runner for early testing.
 
 ## Quick start (local dev, fake runner)
 
@@ -43,9 +42,9 @@ Local Postgres instead of SQLite: `docker compose up` (set
 `ADMIN_PASSWORD`/`AUTH_SECRET` in your shell first), or point
 `DATABASE_URL=postgresql+asyncpg://...` at any Postgres.
 
-## Coding to the final PRD — where things live
+## Coding to the final plan
 
-| PRD area | Code |
+| Plan area | Code |
 |---|---|
 | Data model (§12) | `app/models/` — events, batches, teams, stations, problems, starter code, tests, drafts, **jobs**, submissions, test results |
 | Station API (§5, §13) | `app/routers/station.py`, `app/services/station.py` |
@@ -63,7 +62,7 @@ Local Postgres instead of SQLite: `docker compose up` (set
 - **Runner swap is one env var.** `RUNNER_MODE=piston` + `PISTON_BASE_URL`
   + `PISTON_SECRET` switches from fake to the tunnelled Piston; nothing
   else changes. Pin exact language versions (`PISTON_VERSION_*`) after the
-  Phase-1 freeze on the runner PC (PRD Appendix A) — `*` is dev-only.
+  Phase-1 freeze on the runner PC (plan Appendix A) — `*` is dev-only.
 - **Jobs are durable.** Enqueue writes the job row first; the worker
   claims oldest-due jobs with a lease, retries infrastructure failures
   with backoff, and never scores them as failed code. A backend restart
@@ -96,7 +95,7 @@ exports, `overview`, and `runner-health`. `GET /api/healthz` is public.
 
 See `runner/docker-compose.yml`. In short: Docker Desktop (WSL 2 backend)
 on a dedicated Windows PC; Piston privileged with networking for student
-code disabled and explicit server ceilings (PRD §10.1); port 2000 is
+code disabled and explicit server ceilings (plan §10.1); port 2000 is
 **never published** — requests flow Render → Cloudflare Tunnel → auth
 proxy (shared secret, execute/runtimes allowlist only) → Piston on the
 Docker-internal network. Language packages live in a named volume.
@@ -104,11 +103,11 @@ Docker-internal network. Language packages live in a named volume.
 the five language packages, run the probe programs (compile error,
 infinite loop, memory hog, fork bomb, output flood, no-network,
 unauthenticated-refused), record the empirical verdict mapping and the
-frozen versions/digest (PRD Appendix A), and rehearse a full reboot.
+frozen versions/digest (plan Appendix A), and rehearse a full reboot.
 
 ## Not in this repo (separate Phase 4/5/6 work)
 
 - Station screen (React + Monaco) and admin dashboard UI — built against
   these APIs and deployed to Vercel.
 - Render/Vercel production deployment and the 12-hour load/soak rehearsal
-  (PRD Phase 7) on the actual runner PC.
+  (plan Phase 7) on the actual runner PC.
