@@ -1,9 +1,4 @@
-# Coding Relay — Final PRD
-
-**Version:** Final, 2026-12-31 · Supersedes the Dec 30 PRD (Judge0) and Dec 31 PRD-2 (Piston, cloud + batches)
-**Status:** Build-ready, subject to the organiser-confirmation items in §19 and the Phase-1 freeze appendix (Appendix A)
-
-> The key words **MUST**, **MUST NOT**, **SHOULD**, and **MAY** are requirements language: MUST = required for the event build to be considered done; SHOULD = required unless a documented reason is accepted; MAY = optional.
+# Coding Relay — Final Plan
 
 ---
 
@@ -13,27 +8,12 @@ These decisions were confirmed by the organiser and override earlier drafts:
 
 | # | Decision | Locked choice |
 |---|---|---|
-| D1 | Code runner | **Self-hosted Piston** (API v2). Judge0 is dropped entirely. The public Piston API MUST NOT be used. |
+| D1 | Code runner | **Self-hosted Piston** (API). The public Piston API MUST NOT be used. |
 | D2 | Runner operating system | **Windows PC** running Piston via **Docker Desktop with the WSL 2 backend**. WSL 2 is treated as invisible plumbing: organisers use Docker/PowerShell on Windows; no Linux administration during the event. |
-| D3 | Runner hardware tier | **16 GB RAM, 6–8 physical cores** class PC (see §9.2 for the corrected sizing and why 32 GB / 12 physical cores from PRD-2 are not required). |
-| D4 | Event format | **PRD-2 batches:** 2 teams (6 stations) play at a time; batches run back-to-back up to 12 hours; each batch gets its own equal-difficulty question set; rounds are per-team with batch-wide actions. |
-| D5 | App hosting | **Vercel** (frontend) + **Render** (FastAPI backend and PostgreSQL, paid plans for the event). Runner PC reached from Render through a Cloudflare Tunnel at a fixed authenticated address. |
-| D6 | Languages | Exactly five: **C, C++, Python, Java, JavaScript.** No Go. |
-
-### Corrections to PRD-2 assumptions (verified Dec 31, 2026)
-
-PRD-2's hardware and some Piston defaults were too high or stale. This final PRD corrects them:
-
-1. **32 GB RAM / 12 physical cores / 200 GB disk are not Piston requirements.** Upstream Piston documents Docker, Docker Compose, and cgroup v2 prerequisites — it publishes no CPU/RAM minimum. Those numbers were safety margins. For 6 simultaneous stations with a concurrency cap and per-job memory limits, a 16 GB / 6–8-core PC is the event target (rationale in §9.2). 32 GB remains optional headroom, not a requirement.
-2. **Piston cannot run natively on Windows.** Piston's sandbox (Isolate) needs Linux namespaces, chroot, and cgroups inside a privileged container. On Windows a Linux kernel/VM must exist underneath — WSL 2, Hyper-V, or Docker VMM. “Without WSL” can only mean “without a WSL2 *distro to manage*,” never “no Linux at all.” This PRD chooses the Docker Desktop + WSL 2 backend because it is the simplest supported path and the organiser accepts invisible WSL 2 (D2).
-3. **Default-limit corrections** (current upstream `docs/configuration.md` for the pinned image; Phase 1 MUST re-record actuals from the pinned image):
-   - `PISTON_MAX_PROCESS_COUNT` default is **64**, not 256.
-   - `PISTON_MAX_OPEN_FILES` default is **64**.
-   - `PISTON_OUTPUT_MAX_SIZE` default is **1024** — too small for real contest output; this PRD raises it deliberately.
-   - Compile/run memory defaults are **−1 (unlimited)** — this PRD sets explicit server ceilings; unlimited MUST NOT be relied on.
-   - Run timeout/CPU-time defaults are 3000 ms; compile defaults are 10000 ms. Server ceilings are set in §12 and per-request values are sent per problem.
-4. **The public Piston API is not a fallback.** It has been whitelist/authorisation-only; this event self-hosts. Third-party execution services are out of scope.
-5. **Verdict mapping fields must be proven, not assumed.** Piston v2 responses expose per-stage `code`, `signal`, `stdout`, `stderr`, `output`, and reported time/memory. The intended mapping (§11.5) MUST be confirmed empirically in Phase 1 against the pinned image, including how timeouts and memory kills actually surface.
+| D3 | Runner hardware tier | **16 GB RAM, 8 physical cores** class PC (see §9.2 for the corrected sizing). |
+| D4 | Event format | **Plan-2 batches:** 2 teams (6 stations) play at a time; batches run back-to-back; each batch gets its own equal-difficulty question set; rounds are per-team with batch-wide actions. |
+| D5 | App hosting | **Vercel** (frontend) + **Render** (FastAPI backend and PostgreSQL). Runner PC reached from Render through a Cloudflare Tunnel at a fixed authenticated address. |
+| D6 | Languages | Exactly five: **C, C++, Python, Java, JavaScript.** |
 
 ---
 
@@ -41,7 +21,7 @@ PRD-2's hardware and some Piston defaults were too high or stale. This final PRD
 
 Coding Relay is a team coding event. Three participants work on three problems at three computers, then rotate on the organiser's signal and continue the code they find there. **The station owns the problem and its code.**
 
-### 1.1 Format (locked, D4)
+### 1.1 Format
 
 - A team has exactly **3 participants** and **3 stations**.
 - Each station has **one problem, fixed for the round**.
@@ -72,7 +52,7 @@ The software does not schedule, detect, or record rotation, and never knows who 
 
 ### 1.4 Playing rules
 
-- Languages: **C, C++, Python, Java, JavaScript** (D6).
+- Languages: **C, C++, Python, Java, JavaScript**.
 - The participant may switch language. **Each language keeps its own draft.**
 - A debugging problem may be locked to one language, stated in its configuration.
 - **Run** executes the code on the participant's own input and gives no score.
@@ -282,23 +262,7 @@ flowchart LR
 - Piston runs as the upstream privileged container (Isolate needs it), with networking for submitted code disabled. A privileged-container escape could take over this PC; it MUST hold nothing else of value, and MUST be wiped after the event (§16).
 - **Fallback (documented, not planned):** if Phase 1 proves Piston/Isolate cannot run correctly under Docker Desktop/WSL 2 on the actual PC, the same pinned Piston Docker Compose runs unchanged on a native Linux PC. The backend talks to Piston only through the §11 runner interface and the tunnel, so this fallback changes nothing else in the system.
 
-### 9.2 Corrected hardware sizing
-
-PRD-2's “12 physical cores / 32 GB / 200 GB recommended” is replaced by tiers. Upstream Piston publishes no hardware minimum; sizing below is derived from the locked workload (6 stations, ≤20 tests/submission, compile-per-test, 60-second target in §16) and MUST be confirmed by the Phase-7 load test on the actual PC.
-
-| Tier | CPU | RAM | Disk | Use |
-|---|---|---|---|---|
-| Development minimum | 4 physical cores | 16 GB total (Docker/WSL VM capped ≈8 GB) | ≥50 GB free SSD | Local dev and Phase-1 smoke tests only; load target not guaranteed |
-| **Event target (D3)** | **6–8 physical cores** (modern x86-64; typically 12–16 threads) | **16 GB total** (WSL VM capped ≈12 GB, ~4 GB left to Windows) | **≥100 GB free on SSD** (200 GB drive preferred) | **The event build** |
-| Optional headroom | 8+ physical cores | 32 GB | ≥200 GB | Only if growing beyond 6 stations or raising concurrency; not required at locked batch size |
-
-Sizing rationale (why 32 GB is not needed at 6 stations):
-
-- Concurrency N is capped by the backend (§11.3), starting at 4 and tuned ≤ allocated vCPUs. Worst-case simultaneous compiles = N. With per-request compile-memory ceilings (§12, e.g. 512 MB–1 GB) and run ceilings (256 MB, Java 512 MB–1 GB), N=6 bounds judge memory to roughly 3–6 GB inside the VM, leaving room for Piston, Docker, and the OS inside a 12 GB VM cap. Raising N is a tuning choice, not a RAM requirement.
-- Language packages live mostly on disk (installed runtimes), not in RAM. Disk need is Docker images/volumes + bounded logs + job temp files; 100 GB free is generous, 200 GB is organiser convenience, not performance.
-- Network: wired Ethernet at the venue plus a hotspot on a second provider (§17). The runner needs outbound internet for the tunnel and inbound nothing.
-
-### 9.3 Windows/WSL 2 configuration requirements
+### 9.2 Windows/WSL 2 configuration requirements
 
 - `.wslconfig` in the operator profile MUST cap the VM resources, e.g. for the event target:
   ```ini
@@ -313,12 +277,12 @@ Sizing rationale (why 32 GB is not needed at 6 stations):
 - Boot behaviour: Docker Desktop starts on login; the PC uses a dedicated auto-login event account; a startup script waits for the Docker daemon, runs `docker compose up -d`, checks Piston `/runtimes` via the proxy, and verifies tunnel health. **A full power-cycle → login → healthy-runner rehearsal MUST pass in Phase 1/7.**
 - Power/updates: sleep and hibernation disabled, automatic updates paused for the event window (frozen after testing, §9.5), active-power plan, UPS for PC + router, ventilation/cooling checked, lid-close action = do nothing (if applicable).
 
-### 9.4 Spare runner
+### 9.3 Spare runner
 
 - A **second PC set up identically** (same Windows/Docker/Piston versions, same pinned image and language packages) and load-tested is REQUIRED for a full 12-hour event go-live; switch-over = point the tunnel/proxy configuration at the spare (same fixed hostname/secret), queue resumes from PostgreSQL.
 - If no spare exists, the organiser MUST record an explicit risk acceptance in Appendix B (event pauses while the single PC is repaired/reimaged from the saved Compose + volume backup, §15). There is no automatic failover in this version.
 
-### 9.5 Freeze rule
+### 9.4 Freeze rule
 
 After Phase 1 passes, the organiser MUST freeze: Windows build, WSL version, Docker Desktop version, Piston image digest, installed language package versions/selectors (§10, Appendix A), `.wslconfig` values, and tunnel/proxy config. **No upgrades after testing** until post-event.
 
@@ -330,7 +294,7 @@ After Phase 1 passes, the organiser MUST freeze: Windows build, WSL version, Doc
 
 Starting ceilings below MUST be set in the runner's Piston environment and recorded (with final tuned values) in Appendix A. Per-request values (§10.2) can only go **down** from these ceilings.
 
-| Setting (env) | Upstream default | Final PRD starting ceiling | Notes |
+| Setting (env) | Upstream default | Final Plan starting ceiling | Notes |
 |---|---|---|---|
 | `PISTON_RUN_TIMEOUT` / `PISTON_RUN_CPU_TIME` | 3000 ms | **5000 ms** | Ceiling only; per-problem limits are lower |
 | `PISTON_COMPILE_TIMEOUT` / `PISTON_COMPILE_CPU_TIME` | 10000 ms | **15000 ms** | Java/C++ compile headroom on a 6–8-core PC |
@@ -440,7 +404,7 @@ Notes:
 
 - Draft `revision` implements the stale-save conflict (§5.5): a `PUT` MUST present the revision it based edits on; mismatch → HTTP 409 with the conflict surfaced to the UI.
 - Submission score fields are **snapshots** at judging time (points/hidden denominators), so later organiser edits to problems/tests do not rewrite history. Editing tests of a problem with existing submissions SHOULD warn in the admin UI.
-- `batches` + `jobs` are the only structural additions over PRD-2; they exist to make batch operations (§3) and queue persistence (§11.2) well-defined.
+- `batches` + `jobs` are the only structural additions over Plan-2; they exist to make batch operations (§3) and queue persistence (§11.2) well-defined.
 
 ---
 
@@ -523,7 +487,7 @@ Admin round/batch actions are idempotent-safe (repeating “open” on an open r
 
 ## 17. Build phases and acceptance gates
 
-Build **one phase at a time**; commit only when the phase passes. Paste with every phase: *“Build only the phase below, following the final PRD. Keep the code simple. Include tests for the pass condition and the exact commands to run them. Do not add features or services the PRD does not list. Ask before changing the data model.”*
+Build **one phase at a time**; commit only when the phase passes. Paste with every phase: *“Build only the phase below, following the final Plan. Keep the code simple. Include tests for the pass condition and the exact commands to run them. Do not add features or services the Plan does not list. Ask before changing the data model.”*
 
 | Phase | Build | Passes when |
 |---|---|---|
@@ -560,7 +524,7 @@ If time is short: the dashboard MAY be cut to CSV/JSON problem import + API-only
 
 ## 19. Organiser confirmations and default resolutions
 
-Locked defaults above already resolve most PRD-2 open items. The following remain **organiser-confirm** (change the PRD text if a different choice is made before build freeze):
+Locked defaults above already resolve most Plan-2 open items. The following remain **organiser-confirm** (change the Plan text if a different choice is made before build freeze):
 
 - [ ] Scoring/tie-break in §7 (proposed: as written — proportional hidden-only score, best counts, elapsed-from-own-start tie-break)
 - [ ] Judging stops at first TLE? **Default: No** (partial fairness, §7.6)
